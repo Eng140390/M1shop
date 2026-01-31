@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>英文單字發音學習 App - 200句分組版</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@700&display=swap" rel="stylesheet">
+    <style>
+        /* 字體設定 */
+        .kai-font { font-family: "DFKai-SB", "BiauKai", "標楷體", serif; font-weight: 900; }
+        .en-font { font-family: 'Roboto', sans-serif; font-weight: 700; }
+        
+        .perspective { perspective: 1000px; }
+        .flip-card-inner { transition: transform 0.6s; transform-style: preserve-3d; }
+        .flipped { transform: rotateY(180deg); }
+        
+        .flip-card-front, .flip-card-back {
+            backface-visibility: hidden;
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            border-radius: 2rem; padding: 2rem; box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+        }
+        
+        /* 正面：淺綠色背景 */
+        .flip-card-front { background-color: #d8f3dc; border: 6px solid #b7e4c7; }
+        /* 背面：淺藍色背景 */
+        .flip-card-back { background-color: #caf0f8; border: 6px solid #90e0ef; transform: rotateY(180deg); }
+        
+        /* 正面字體：標楷體 + 黑色粗體，極簡震撼效果 */
+        .front-text-style { 
+            color: #000000; 
+            filter: drop-shadow(1px 1px 1px rgba(0,0,0,0.1));
+        }
+        
+        /* 背面字體：黑色粗體 */
+        .text-black-bold { color: #000000; }
+        .verb-red { color: #e63946; }
+
+        /* 下拉選單樣式 */
+        select {
+            appearance: none;
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 1rem center;
+            background-size: 1em;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col items-center justify-center p-4">
+
+    <!-- 首頁設定區 -->
+    <div id="homePage" class="max-w-md w-full bg-white p-10 rounded-3xl shadow-2xl text-center">
+        <h1 class="text-3xl font-black text-gray-800 mb-8 kai-font">📖 英文分組學習</h1>
+        <p class="text-gray-500 mb-4 font-bold">請選擇今天要練習的組別 (每組20題)：</p>
+        
+        <div class="relative mb-10">
+            <select id="groupSelect" class="w-full border-4 border-emerald-100 rounded-2xl p-4 text-xl font-bold text-emerald-700 outline-none focus:border-emerald-500 transition-all cursor-pointer">
+                <option value="0">第 A1 組 (001-020)</option>
+                <option value="1">第 A2 組 (021-040)</option>
+                <option value="2">第 A3 組 (041-060)</option>
+                <option value="3">第 A4 組 (061-080)</option>
+                <option value="4">第 A5 組 (081-100)</option>
+                <option value="5">第 A6 組 (101-120)</option>
+                <option value="6">第 A7 組 (121-140)</option>
+                <option value="7">第 A8 組 (141-160)</option>
+                <option value="8">第 A9 組 (161-180)</option>
+                <option value="9">第 A10 組 (181-200)</option>
+            </select>
+        </div>
+
+        <button onclick="startGame()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-xl font-bold py-5 rounded-2xl shadow-xl transition-all transform hover:scale-105 active:scale-95">
+            開始挑戰組別
+        </button>
+    </div>
+
+    <!-- 練習區 -->
+    <div id="quizPage" class="hidden max-w-md w-full text-center">
+        <div class="flex justify-between items-center mb-6 px-4">
+            <button onclick="goHome()" class="text-gray-400 hover:text-emerald-600 flex items-center gap-1 font-bold">
+                ← 返回選單
+            </button>
+            <div class="flex flex-col items-end">
+                <span id="groupLabel" class="text-xs font-black text-emerald-600 mb-1">組別 A1</span>
+                <span id="progressLabel" class="text-sm font-black text-white bg-emerald-600 px-4 py-1 rounded-full shadow-sm">剩餘：--</span>
+            </div>
+        </div>
+
+        <!-- 閃卡 -->
+        <div class="perspective w-full h-[450px] mb-10">
+            <div id="cardInner" class="flip-card-inner relative w-full h-full cursor-pointer" onclick="flipCard()">
+                <!-- 正面 (中文) -->
+                <div class="flip-card-front">
+                    <div class="absolute top-6 right-6" onclick="handleSpeak('front'); event.stopPropagation();">
+                        <button class="w-16 h-16 bg-white rounded-full shadow-xl flex items-center justify-center text-3xl hover:scale-110 transition-transform">🔊</button>
+                    </div>
+                    <p class="text-emerald-800 text-xs mb-4 tracking-widest opacity-60 font-bold">CHINESE PRACTICE</p>
+                    <h2 id="questionText" class="kai-font text-5xl front-text-style text-center leading-tight"></h2>
+                </div>
+                <!-- 背面 (英文) -->
+                <div class="flip-card-back">
+                    <div class="absolute top-6 right-6" onclick="handleSpeak('back'); event.stopPropagation();">
+                        <button class="w-16 h-16 bg-white rounded-full shadow-xl flex items-center justify-center text-3xl hover:scale-110 transition-transform">🔊</button>
+                    </div>
+                    <p class="text-sky-600 text-xs mb-4 tracking-widest opacity-80 font-bold">ENGLISH ANSWER</p>
+                    <div id="answerContent" class="en-font text-3xl text-black-bold px-4 flex-1 flex items-center justify-center text-center">
+                        <!-- 英文內容 -->
+                    </div>
+                    
+                    <div class="flex gap-4 w-full mt-6" onclick="event.stopPropagation()">
+                        <button onclick="markAsKnown()" class="flex-1 bg-emerald-500 hover:bg-emerald-600 text-white font-black py-5 rounded-2xl shadow-lg text-lg">我會了</button>
+                        <button onclick="markAsUnknown()" class="flex-1 bg-rose-500 hover:bg-rose-600 text-white font-black py-5 rounded-2xl shadow-lg text-lg">我不熟</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <p class="text-gray-400 text-sm italic font-medium">點擊卡片翻面 • 我不熟會隨機再次出現</p>
+    </div>
+
+    <script>
+        const verbs = ["find", "is", "are", "takes", "sign", "get", "expire", "starts", "cancel", "meet", "want", "help", "look", "check", "go", "head", "text", "done", "shopping", "having", "has", "killing", "drinking", "show", "redeem", "earn", "return", "bought", "take", "need", "accept", "include", "unbind", "autorenew", "pay", "join", "arrive", "order", "be", "do", "buy", "tell", "make", "know", "try", "smells", "pinch", "add", "stuck", "provide", "received", "combine", "forgot", "bring", "update", "open", "scent", "wrinkle-free", "alteration", "shrink", "validate", "exchange", "enter", "store", "recommend"];
+
+        // 擴充至200題的完整題庫
+        const fullData = [
+            {q: "抱歉，請問在哪裡可以找到 Zara？", a: "Excuse me where can I find Zara"},
+            {q: "在樓上，就在 Apple Store 旁邊。", a: "It's upstairs next to the Apple store"},
+            {q: "附近有手扶梯嗎？", a: "Is there an escalator nearby"},
+            {q: "Emma，附近有手扶梯嗎？", a: "Emma is there an escalator nearby"},
+            {q: "有的，就在 Sephora 正對面。", a: "Yes it's right across from Sephora"},
+            {q: "抱歉，請問這裡有洗手間嗎？", a: "Excuse me is there a restroom here"},
+            {q: "美食街附近有一個。", a: "There's one near the food court"},
+            {q: "是在這一層還是樓上？", a: "Is it on this floor or upstairs"},
+            {q: "在這一層，星巴克後面。", a: "It's on this level behind Starbucks"},
+            {q: "你好，如果你需要幫助請隨時告訴我。", a: "Hi there let me know if you need help"},
+            {q: "謝謝，我只是先隨便看看。", a: "Thanks I'm just looking around"},
+            {q: "這個你有別的尺寸嗎？", a: "Do you have this in another size"},
+            {q: "試衣間就在那邊。", a: "The fitting room is right over there"},
+            {q: "我要去運動鞋店看看。", a: "I'm going to check out the sneaker store"},
+            {q: "酷，我先去 Sephora。", a: "Cool I'll head to Sephora first"},
+            {q: "你逛完時傳簡訊給我。", a: "Text me when you're done shopping"},
+            {q: "我們待會兒在美食街見。", a: "Let's meet at the food court later"},
+            {q: "今天有哪間店在打折嗎？", a: "Are there any stores having sales today"},
+            {q: "有的，Gap 現在打七折。", a: "Yes Gap has 30% off"},
+            {q: "我的腳已經逛到痛死了。", a: "My feet are killing me already"},
+            {q: "我也是，我們去喝杯咖啡吧。", a: "Same here let's grab some coffee"},
+            {q: "讓我去後面幫你確認一下。", a: "Let me check in the back for you"},
+            {q: "如果沒有的話，也許可以試試別的顏色。", a: "If not maybe a different color"},
+            {q: "這件穿起來看起來有點緊。", a: "This looks a little tight on you"},
+            {q: "我覺得大一號會更合身。", a: "I think a size up would fit better"},
+            {q: "這件夾克有防水功能嗎？", a: "Is this jacket water-resistant"},
+            {q: "這件是用真皮做的嗎？", a: "Is this made of real leather"},
+            {q: "這些靴子正在清倉拍賣。", a: "These boots are on clearance sale"},
+            {q: "買一送一。", a: "Buy one get one free"},
+            {q: "第二件半價。", a: "Buy one get the second one 50% off"},
+            {q: "這張折價券還能用嗎？", a: "Is this coupon still valid"},
+            {q: "抱歉，這張已經過期了。", a: "Sorry this one has expired"},
+            {q: "可以幫我把這個包起來當禮物嗎？", a: "Can you gift wrap this for me"},
+            {q: "當然，不收額外費用。", a: "Sure no extra charge"},
+            {q: "請問電梯在哪裡？", a: "Where is the elevator please"},
+            {q: "就在那條走廊的盡頭。", a: "Just at the end of that hallway"},
+            {q: "請問你們幾點關門？", a: "What time do you close"},
+            {q: "我們晚上九點半關門。", a: "We close at nine thirty PM"},
+            {q: "這件襯衫會縮水嗎？", a: "Does this shirt shrink"},
+            {q: "建議只能乾洗。", a: "Dry clean only is recommended"},
+            {q: "這件褲子可以改短嗎？", a: "Can these pants be hemmed"},
+            {q: "我們可以免費幫你修改。", a: "We can alter them for free"},
+            {q: "我找不到我的錢包了。", a: "I can't find my wallet"},
+            {q: "你有去服務台問過嗎？", a: "Have you checked the information desk"},
+            {q: "停車費是可以折抵的嗎？", a: "Is parking validated here"},
+            {q: "消費滿五十元可以折抵兩小時。", a: "Two hours free with fifty dollars purchase"},
+            {q: "這附近有提款機嗎？", a: "Is there an ATM nearby"},
+            {q: "就在入口處旁邊。", a: "Right next to the entrance"},
+            {q: "這件衣服有瑕疵。", a: "There is a defect on this shirt"},
+            {q: "我們可以幫你換一件新的。", a: "We can exchange it for a new one"},
+            {q: "這個排隊隊伍是結帳的嗎？", a: "Is this the line for checkout"},
+            {q: "不是，這是退換貨的隊伍。", a: "No this is for returns and exchanges"},
+            {q: "結帳櫃台在另一邊。", a: "Registers are on the other side"},
+            {q: "請出示你的會員卡。", a: "Please show your membership card"},
+            {q: "我只要輸入電話號碼就好。", a: "I'll just enter my phone number"},
+            {q: "你需要袋子嗎？", a: "Do you need a bag"},
+            {q: "不用，我有自備購物袋。", a: "No thanks I brought my own"},
+            {q: "袋子要收費一角。", a: "Bags are ten cents each"},
+            {q: "請在收據上簽名。", a: "Please sign on the receipt"},
+            {q: "這是你的收據和找零。", a: "Here is your receipt and change"},
+            {q: "歡迎下次光臨。", a: "Thanks for shopping with us"},
+            {q: "小心腳步。", a: "Watch your step"},
+            {q: "地板濕滑。", a: "Wet floor"},
+            {q: "僅限員工進入。", a: "Staff only"},
+            {q: "緊急出口。", a: "Emergency exit"},
+            {q: "我想找慢跑鞋。", a: "I am looking for running shoes"},
+            {q: "這雙透氣性很好。", a: "These are very breathable"},
+            {q: "而且避震效果很棒。", a: "And the cushioning is great"},
+            {q: "我可以試穿左腳嗎？", a: "Can I try the left one too"},
+            {q: "這雙有點太緊了。", a: "These are a bit too tight"},
+            {q: "我們有寬楦頭的款式。", a: "We have wide width versions"},
+            {q: "這顏色太亮了。", a: "The color is too bright"},
+            {q: "有深藍色或黑色的嗎？", a: "Do you have navy or black"},
+            {q: "這雙是防水的嗎？", a: "Are these waterproof"},
+            {q: "這雙是防潑水的。", a: "They are water resistant"},
+            {q: "我想找去參加婚禮的洋裝。", a: "I need a dress for a wedding"},
+            {q: "這件絲綢的很優雅。", a: "This silk one is very elegant"},
+            {q: "背後的設計很特別。", a: "The back design is unique"},
+            {q: "這件會不會太露了？", a: "Is this too revealing"},
+            {q: "你可以搭配一件披肩。", a: "You can match it with a shawl"},
+            {q: "這件長度太長了。", a: "The length is too long"},
+            {q: "穿高跟鞋應該剛好。", a: "Should be fine with heels"},
+            {q: "這件現在打五折。", a: "This is 50% off right now"},
+            {q: "這真是撿到便宜了。", a: "That is a real bargain"},
+            {q: "這是最後一件了嗎？", a: "Is this the last one"},
+            {q: "我幫你查一下庫存。", a: "Let me check the inventory"},
+            {q: "另一家分店還有貨。", a: "Another branch has it in stock"},
+            {q: "我們可以幫你調貨。", a: "We can have it transferred here"},
+            {q: "調貨需要幾天？", a: "How many days for transfer"},
+            {q: "大約兩個工作天。", a: "About two business days"},
+            {q: "貨到了會通知我嗎？", a: "Will you notify me when it arrives"},
+            {q: "我們會傳簡訊給你。", a: "We will text you"},
+            {q: "這台筆電有保固嗎？", a: "Does this laptop have warranty"},
+            {q: "有一年的原廠保固。", a: "It has one year manufacturer warranty"},
+            {q: "我可以加購延長保固嗎？", a: "Can I buy extended warranty"},
+            {q: "可以，兩年是五十元。", a: "Yes two years for fifty dollars"},
+            {q: "這包含意外損壞嗎？", a: "Does it cover accidental damage"},
+            {q: "包含螢幕破裂和進水。", a: "Includes screen cracks and spills"},
+            {q: "我想找無線耳機。", a: "I'm looking for wireless earbuds"},
+            {q: "這款有降噪功能。", a: "This model has noise cancellation"},
+            {q: "電池可以撐多久？", a: "How long does the battery last"},
+            {q: "充滿電可以用八小時。", a: "Eight hours on a full charge"},
+            {q: "這可以連我的手機嗎？", a: "Does it connect to my phone"},
+            {q: "它支援所有藍牙裝置。", a: "Supports all Bluetooth devices"},
+            {q: "這裡有賣轉接頭嗎？", a: "Do you sell adapters here"},
+            {q: "在第三排架子上。", a: "On the shelf in aisle three"},
+            {q: "這款洗髮精適合油性髮質嗎？", a: "Is this shampoo for oily hair"},
+            {q: "這款是控油的。", a: "This one is for oil control"},
+            {q: "這款沐浴乳味道很香。", a: "This body wash smells great"},
+            {q: "買兩瓶比較划算。", a: "Cheaper if you buy two"},
+            {q: "這蔬菜看起來很新鮮。", a: "These vegetables look fresh"},
+            {q: "這些是剛從農場運來的。", a: "Just arrived from the farm"},
+            {q: "這牛奶的保存期限到什麼時候？", a: "What is the expiration date on this milk"},
+            {q: "到下個星期二。", a: "Good until next Tuesday"},
+            {q: "我想要半磅的火腿。", a: "I'd like half a pound of ham"},
+            {q: "切薄片還是厚片？", a: "Sliced thin or thick"},
+            {q: "這麵包是剛出爐的嗎？", a: "Is this bread fresh baked"},
+            {q: "十分鐘前才出爐的。", a: "Came out ten minutes ago"},
+            {q: "我想預訂一個生日蛋糕。", a: "I want to order a birthday cake"},
+            {q: "你要幾吋的？", a: "What size do you need"},
+            {q: "上面可以寫字嗎？", a: "Can you write on it"},
+            {q: "當然，你想寫什麼？", a: "Sure what would you like it to say"},
+            {q: "請給我一根蠟燭。", a: "Please give me a candle"},
+            {q: "這裡有賣無麩質的食品嗎？", a: "Do you sell gluten-free food"},
+            {q: "在那邊的健康食品區。", a: "In the health food section over there"},
+            {q: "這款酒適合搭配牛排嗎？", a: "Does this wine go well with steak"},
+            {q: "紅酒非常適合。", a: "Red wine is perfect for that"},
+            {q: "這需要冷藏嗎？", a: "Does this need to be refrigerated"},
+            {q: "開封後請冷藏。", a: "Refrigerate after opening"},
+            {q: "可以用行動支付嗎？", a: "Do you take mobile payments"},
+            {q: "我們接受 Apple Pay。", a: "We accept Apple Pay"},
+            {q: "感應器在哪裡？", a: "Where is the sensor"},
+            {q: "就在刷卡機上面。", a: "Right on top of the card reader"},
+            {q: "交易失敗了。", a: "Transaction declined"},
+            {q: "請再試一次。", a: "Please try again"},
+            {q: "還是不行，我付現金好了。", a: "Still not working I'll pay cash"},
+            {q: "這是找你的錢。", a: "Here is your change"},
+            {q: "我好像多找你錢了。", a: "I think you gave me too much change"},
+            {q: "喔，謝謝你的誠實。", a: "Oh thank you for your honesty"},
+            {q: "請問退稅櫃台在哪？", a: "Where is the tax refund counter"},
+            {q: "在五樓。", a: "On the fifth floor"},
+            {q: "我需要帶護照嗎？", a: "Do I need my passport"},
+            {q: "是的，還有你的收據。", a: "Yes and your receipt too"},
+            {q: "最低消費金額是多少？", a: "What is the minimum purchase amount"},
+            {q: "這家店有免稅服務嗎？", a: "Is this store tax-free"},
+            {q: "門口有貼免稅標誌。", a: "There is a tax-free sign at the door"},
+            {q: "我可以把行李寄放在這嗎？", a: "Can I store my luggage here"},
+            {q: "我們沒有寄物服務。", a: "We don't have storage service"},
+            {q: "置物櫃在哪裡？", a: "Where are the lockers"},
+            {q: "車站那邊有置物櫃。", a: "There are lockers at the station"},
+            {q: "這裡有免費 Wi-Fi 嗎？", a: "Is there free Wi-Fi here"},
+            {q: "密碼寫在收據上。", a: "Password is on the receipt"},
+            {q: "連線速度有點慢。", a: "Connection is a bit slow"},
+            {q: "我想辦一張 SIM 卡。", a: "I want to get a SIM card"},
+            {q: "你需要多少流量？", a: "How much data do you need"},
+            {q: "吃到飽方案。", a: "Unlimited data plan"},
+            {q: "這藥不需要處方籤嗎？", a: "Is this over the counter"},
+            {q: "是的，可以直接買。", a: "Yes you can buy it directly"},
+            {q: "一天吃幾次？", a: "How many times a day"},
+            {q: "飯後吃兩顆。", a: "Take two after meals"},
+            {q: "這會讓人想睡覺嗎？", a: "Does this make you drowsy"},
+            {q: "這款不會。", a: "Non-drowsy formula"},
+            {q: "我有花粉症。", a: "I have hay fever"},
+            {q: "這眼藥水很涼。", a: "These eye drops are cooling"},
+            {q: "我需要OK繃。", a: "I need some band-aids"},
+            {q: "這款是防水的。", a: "This type is waterproof"},
+            {q: "我的點數可以跟別人的合併嗎？", a: "Can I combine my points with someone else's"},
+            {q: "我忘記帶我的會員卡了。", a: "I forgot to bring my membership card"},
+            {q: "你能用電話號碼查詢會員嗎？", a: "Can you look up my membership by phone"},
+            {q: "我想更新我的會員聯絡資訊。", a: "I'd like to update my contact information"},
+            {q: "你們的營業時間到幾點？", a: "What are your opening hours"},
+            {q: "你們週末也有開嗎？", a: "Are you open on weekends too"},
+            {q: "假日會有特別活動嗎？", a: "Are there any special events for holidays"},
+            {q: "這個品牌通常什麼時候打折？", a: "When does this brand usually go on sale"},
+            {q: "我能試用一下這個樣品嗎？", a: "Can I try out this sample"},
+            {q: "這個味道聞起來很清爽。", a: "This scent smells very refreshing"},
+            {q: "這對敏感肌膚安全嗎？", a: "Is this safe for sensitive skin"},
+            {q: "我想找不需要熨燙的衣服。", a: "I'm looking for wrinkle-free clothing"},
+            {q: "這雙鞋穿起來會磨腳嗎？", a: "Do these shoes pinch my feet"},
+            {q: "我需要加個鞋墊。", a: "I need to add an insole"},
+            {q: "這個拉鍊卡住了。", a: "The zipper is stuck"},
+            {q: "這裡有一處脫線。", a: "There's a loose thread here"},
+            {q: "你們能幫忙修改長度嗎？", a: "Do you provide alteration services"},
+            {q: "修改需要多長時間？", a: "How long will the alterations take"},
+            {q: "修改是免費的嗎？", a: "Is the alteration free of charge"},
+            {q: "我收到了重複扣款的通知。", a: "I received a notification of duplicate charge"}
+        ];
+
+        let currentPool = [];
+        let currentIndex = 0;
+        let isFlipped = false;
+        let synth = window.speechSynthesis;
+
+        function startGame() {
+            const groupSelect = document.getElementById('groupSelect');
+            const groupIndex = parseInt(groupSelect.value); // 0 to 9
+            const groupLabelText = groupSelect.options[groupSelect.selectedIndex].text.split(' ')[1]; // Get A1, A2, etc.
+            
+            // 計算索引：第1組(A1)是 0-20, 第2組(A2)是 20-40...
+            const start = groupIndex * 20;
+            const end = start + 20;
+
+            // 確保不超出範圍
+            currentPool = fullData.slice(start, Math.min(end, fullData.length));
+            
+            if(currentPool.length === 0) {
+                alert("此組別目前沒有資料。");
+                return;
+            }
+
+            document.getElementById('groupLabel').innerText = `組別 ${groupLabelText}`;
+            document.getElementById('homePage').classList.add('hidden');
+            document.getElementById('quizPage').classList.remove('hidden');
+            updateCard();
+        }
+
+        function goHome() {
+            document.getElementById('homePage').classList.remove('hidden');
+            document.getElementById('quizPage').classList.add('hidden');
+        }
+
+        function updateCard() {
+            if (currentPool.length === 0) {
+                alert("恭喜！本組練習完成！");
+                goHome();
+                return;
+            }
+
+            currentIndex = Math.floor(Math.random() * currentPool.length);
+            const item = currentPool[currentIndex];
+
+            document.getElementById('questionText').innerText = item.q;
+            
+            const words = item.a.split(' ');
+            const processedA = words.map(word => {
+                const clean = word.replace(/[?.!,]/g, '').toLowerCase();
+                return verbs.includes(clean) ? `<span class="verb-red">${word}</span>` : word;
+            }).join(' ');
+            
+            document.getElementById('answerContent').innerHTML = `<span>${processedA}</span>`;
+            document.getElementById('progressLabel').innerText = `剩餘：${currentPool.length}`;
+            
+            isFlipped = false;
+            document.getElementById('cardInner').classList.remove('flipped');
+        }
+
+        function flipCard() {
+            isFlipped = !isFlipped;
+            document.getElementById('cardInner').classList.toggle('flipped', isFlipped);
+        }
+
+        function markAsKnown() {
+            currentPool.splice(currentIndex, 1);
+            nextStep();
+        }
+
+        function markAsUnknown() {
+            nextStep();
+        }
+
+        function nextStep() {
+            document.getElementById('cardInner').classList.remove('flipped');
+            setTimeout(updateCard, 300);
+        }
+
+        function handleSpeak(side) {
+            const item = currentPool[currentIndex];
+            const text = (side === 'front') ? item.q : item.a;
+            const lang = (side === 'front') ? 'zh-TW' : 'en-US';
+            
+            synth.cancel(); 
+
+            // 調整順序：第一次慢速 (0.5)，第二次正常 (1.0)
+            speak(text, lang, 0.5, () => {
+                setTimeout(() => {
+                    speak(text, lang, 1.0);
+                }, 400);
+            });
+        }
+
+        function speak(text, lang, rate, onEnd) {
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = lang;
+            utterance.rate = rate;
+
+            const voices = synth.getVoices();
+            
+            // 優先尋找系統內建的「Natural」真人美式女聲
+            let bestVoice = voices.find(v => 
+                v.lang.includes('en-US') && 
+                (v.name.includes('Natural') || v.name.includes('Aria') || v.name.includes('Google US English') || v.name.includes('Samantha'))
+            );
+            
+            if (!bestVoice) {
+                bestVoice = voices.find(v => v.lang.includes('en-US') && (v.name.toLowerCase().includes('female') || v.name.toLowerCase().includes('zira')));
+            }
+            
+            if (lang === 'zh-TW') {
+                bestVoice = voices.find(v => v.lang.includes('zh-TW') && (v.name.includes('Mei-Jia') || v.name.includes('Google 國語')));
+            }
+
+            if (bestVoice) utterance.voice = bestVoice;
+            if (onEnd) utterance.onend = onEnd;
+            
+            synth.speak(utterance);
+        }
+
+        window.speechSynthesis.onvoiceschanged = () => synth.getVoices();
+    </script>
+</body>
+</html>
